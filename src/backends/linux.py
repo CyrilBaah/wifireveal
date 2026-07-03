@@ -27,7 +27,7 @@ import configparser
 import subprocess
 from pathlib import Path
 
-from wifireveal.models import (
+from models import (
     BackendUnavailableError,
     MalformedBackendOutputError,
     NetworkProfile,

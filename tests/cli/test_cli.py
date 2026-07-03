@@ -1,6 +1,6 @@
 """CLI smoke tests: argument parsing, exit codes, output-mode selection.
 
-The backend is mocked at `wifireveal.cli.get_backend` so these tests never
+The backend is mocked at `cli.get_backend` so these tests never
 touch a real OS credential store — they only exercise the thin orchestration
 layer in cli.py per contracts/cli-interface.md.
 """
@@ -12,8 +12,8 @@ from unittest.mock import MagicMock, patch
 
 from typer.testing import CliRunner
 
-from wifireveal.cli import app
-from wifireveal.models import (
+from cli import app
+from models import (
     BackendUnavailableError,
     MalformedBackendOutputError,
     NetworkProfile,
@@ -59,8 +59,8 @@ def _mock_backend(**overrides) -> MagicMock:
 
 def _patched(backend, *, isatty: bool = False):
     return (
-        patch("wifireveal.cli.get_backend", return_value=backend),
-        patch("wifireveal.cli._is_interactive", return_value=isatty),
+        patch("cli.get_backend", return_value=backend),
+        patch("cli._is_interactive", return_value=isatty),
     )
 
 
@@ -68,7 +68,7 @@ class TestNoArgumentFlow:
     def test_success_copies_to_clipboard_and_prints_confirmation(self):
         backend = _mock_backend()
         p1, p2 = _patched(backend)
-        with p1, p2, patch("wifireveal.cli.clipboard.copy") as mock_copy:
+        with p1, p2, patch("cli.clipboard.copy") as mock_copy:
             result = runner.invoke(app, [])
         assert result.exit_code == 0
         assert "Home Network" in result.stdout
@@ -78,7 +78,7 @@ class TestNoArgumentFlow:
     def test_no_clipboard_prints_password_to_stdout(self):
         backend = _mock_backend()
         p1, p2 = _patched(backend)
-        with p1, p2, patch("wifireveal.cli.clipboard.copy") as mock_copy:
+        with p1, p2, patch("cli.clipboard.copy") as mock_copy:
             result = runner.invoke(app, ["--no-clipboard"])
         assert result.exit_code == 0
         assert result.stdout.strip() == "hunter2"
@@ -87,7 +87,7 @@ class TestNoArgumentFlow:
     def test_no_clear_disables_auto_clear(self):
         backend = _mock_backend()
         p1, p2 = _patched(backend)
-        with p1, p2, patch("wifireveal.cli.clipboard.copy") as mock_copy:
+        with p1, p2, patch("cli.clipboard.copy") as mock_copy:
             result = runner.invoke(app, ["--no-clear"])
         assert result.exit_code == 0
         mock_copy.assert_called_once_with("hunter2", auto_clear=False)
@@ -116,8 +116,8 @@ class TestNoArgumentFlow:
         with (
             p1,
             p2,
-            patch("wifireveal.cli.typer.prompt", return_value=2),
-            patch("wifireveal.cli.clipboard.copy") as mock_copy,
+            patch("cli.typer.prompt", return_value=2),
+            patch("cli.clipboard.copy") as mock_copy,
         ):
             result = runner.invoke(app, [])
         assert result.exit_code == 0
@@ -128,7 +128,7 @@ class TestNamedSsidFlow:
     def test_found(self):
         backend = _mock_backend(find_profiles=[HOME])
         p1, p2 = _patched(backend)
-        with p1, p2, patch("wifireveal.cli.clipboard.copy"):
+        with p1, p2, patch("cli.clipboard.copy"):
             result = runner.invoke(app, ["Home Network"])
         assert result.exit_code == 0
         backend.get_current_ssid.assert_not_called()
@@ -158,7 +158,7 @@ class TestNamedSsidFlow:
         assert result.exit_code == 6
 
     def test_unsupported_platform_exits_3(self):
-        with patch("wifireveal.cli.get_backend", side_effect=UnsupportedPlatformError("Plan9")):
+        with patch("cli.get_backend", side_effect=UnsupportedPlatformError("Plan9")):
             result = runner.invoke(app, ["Home Network"])
         assert result.exit_code == 3
 
@@ -211,7 +211,7 @@ class TestQrFlow:
     def test_renders_qr_for_known_network(self):
         backend = _mock_backend(find_profiles=[HOME])
         p1, p2 = _patched(backend)
-        with p1, p2, patch("wifireveal.cli.qr.render_terminal") as mock_render:
+        with p1, p2, patch("cli.qr.render_terminal") as mock_render:
             result = runner.invoke(app, ["Home Network", "--qr"])
         assert result.exit_code == 0
         mock_render.assert_called_once()
@@ -259,7 +259,7 @@ class TestJsonFlow:
         backend = _mock_backend(find_profiles=[DUP_A, DUP_B])
         # isatty True to prove --json suppresses the picker even in a TTY session.
         p1, p2 = _patched(backend, isatty=True)
-        with p1, p2, patch("wifireveal.cli.typer.prompt") as mock_prompt:
+        with p1, p2, patch("cli.typer.prompt") as mock_prompt:
             result = runner.invoke(app, ["Duplicate SSID", "--json"])
         assert result.exit_code == 6
         assert result.stdout == ""

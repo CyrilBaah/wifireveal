@@ -20,7 +20,7 @@ pytest tests/unit    # backend + clipboard + qr unit tests (mocked, any OS)
 pytest tests/cli      # CLI smoke tests
 ```
 
-Every backend module (`src/wifireveal/backends/*.py`) must keep its
+Every backend module (`src/backends/*.py`) must keep its
 subprocess calls mocked in tests — none of the unit tests should require a
 real OS credential store or a specific host OS to pass.
 
@@ -32,14 +32,14 @@ ruff check .
 
 ## Project layout
 
-- `src/wifireveal/backends/` — one module per OS (`macos.py`, `windows.py`,
+- `src/backends/` — one module per OS (`macos.py`, `windows.py`,
   `linux.py`), each implementing the `WifiBackend` protocol independently.
   Backends must never import one another.
-- `src/wifireveal/cli.py` — the only module that does argument parsing,
+- `src/cli.py` — the only module that does argument parsing,
   output formatting, and clipboard/QR orchestration. It must not contain
   OS-detection branches for credential extraction — that belongs in a
   backend module.
-- `src/wifireveal/models.py` — shared data types and the exception
+- `src/models.py` — shared data types and the exception
   hierarchy backends raise.
 
 

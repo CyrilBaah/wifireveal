@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from wifireveal.models import NetworkProfile, SecurityType
-from wifireveal.qr import encode_wifi_uri
+from models import NetworkProfile, SecurityType
+from qr import encode_wifi_uri
 
 
 class TestEncodeWifiUri:

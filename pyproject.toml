@@ -34,7 +34,7 @@ dependencies = [
 Homepage = "https://github.com/wifireveal/wifireveal"
 
 [project.scripts]
-wifireveal = "wifireveal.cli:app"
+wifireveal = "cli:app"
 
 [project.optional-dependencies]
 dev = [
@@ -47,7 +47,11 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/wifireveal"]
+sources = ["src"]
+include = [
+    "src/*.py",
+    "src/backends/**/*.py",
+]
 
 [tool.ruff]
 line-length = 100
@@ -59,7 +63,8 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["src/wifireveal"]
+mypy_path = "src"
+files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -2,7 +2,7 @@
 
 This module only parses args, calls one backend method, formats output with
 `rich`/`qrcode`, and touches the clipboard — all OS-specific credential
-extraction lives in `wifireveal.backends` (Constitution Principle IV). Every
+extraction lives in `backends` (Constitution Principle IV). Every
 `WifiRevealError` raised by a backend is caught exactly once, here, and
 mapped to the exit codes documented in contracts/cli-interface.md.
 """
@@ -17,9 +17,10 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from wifireveal import clipboard, qr
-from wifireveal.backends import WifiBackend, get_backend
-from wifireveal.models import (
+import clipboard
+import qr
+from backends import WifiBackend, get_backend
+from models import (
     AmbiguousNetworkError,
     BackendUnavailableError,
     MalformedBackendOutputError,

@@ -2,7 +2,7 @@
 
 NEEDS MANUAL VERIFICATION ON WINDOWS BEFORE v1 RELEASE: these tests pin down
 the parsing logic against *documented* `netsh wlan` output (see
-src/wifireveal/backends/windows.py docstring), not output captured from a
+src/backends/windows.py docstring), not output captured from a
 real Windows machine.
 """
 
@@ -13,8 +13,8 @@ from unittest.mock import patch
 
 import pytest
 
-from wifireveal.backends.windows import WindowsBackend
-from wifireveal.models import (
+from backends.windows import WindowsBackend
+from models import (
     BackendUnavailableError,
     MalformedBackendOutputError,
     PermissionDeniedError,
@@ -130,19 +130,19 @@ def _completed(returncode=0, stdout="", stderr=""):
 class TestGetCurrentSsid:
     def test_connected(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run") as run:
+        with patch("backends.windows.subprocess.run") as run:
             run.return_value = _completed(stdout=SHOW_INTERFACES_CONNECTED)
             assert backend.get_current_ssid() == "Home Network"
 
     def test_disconnected(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run") as run:
+        with patch("backends.windows.subprocess.run") as run:
             run.return_value = _completed(stdout=SHOW_INTERFACES_DISCONNECTED)
             assert backend.get_current_ssid() is None
 
     def test_no_wireless_interface(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run") as run:
+        with patch("backends.windows.subprocess.run") as run:
             run.return_value = _completed(
                 returncode=1, stdout="There is no wireless interface on the system.\n"
             )
@@ -150,14 +150,14 @@ class TestGetCurrentSsid:
 
     def test_tool_missing(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=FileNotFoundError):
+        with patch("backends.windows.subprocess.run", side_effect=FileNotFoundError):
             with pytest.raises(BackendUnavailableError):
                 backend.get_current_ssid()
 
     def test_hung_subprocess_raises_permission_denied(self):
         backend = WindowsBackend()
         with patch(
-            "wifireveal.backends.windows.subprocess.run",
+            "backends.windows.subprocess.run",
             side_effect=subprocess.TimeoutExpired(cmd="netsh", timeout=15),
         ):
             with pytest.raises(PermissionDeniedError):
@@ -167,21 +167,21 @@ class TestGetCurrentSsid:
 class TestListSavedNetworks:
     def test_success(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run") as run:
+        with patch("backends.windows.subprocess.run") as run:
             run.return_value = _completed(stdout=SHOW_PROFILES)
             names = backend.list_saved_networks()
         assert names == ["Home Network", "Office WiFi", "Open Cafe"]
 
     def test_permission_denied(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run") as run:
+        with patch("backends.windows.subprocess.run") as run:
             run.return_value = _completed(returncode=1, stderr="Access is denied.\n")
             with pytest.raises(PermissionDeniedError):
                 backend.list_saved_networks()
 
     def test_malformed_output(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run") as run:
+        with patch("backends.windows.subprocess.run") as run:
             run.return_value = _completed(returncode=1, stderr="Unexpected netsh failure.\n")
             with pytest.raises(MalformedBackendOutputError):
                 backend.list_saved_networks()
@@ -204,7 +204,7 @@ class TestFindProfiles:
                     return _completed(stdout=SHOW_PROFILE_OPEN)
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=side_effect):
+        with patch("backends.windows.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Nonexistent Network")
         assert profiles == []
 
@@ -218,7 +218,7 @@ class TestFindProfiles:
                 return _completed(stdout=SHOW_PROFILE_HOME)
             return _completed(stdout=SHOW_PROFILE_OPEN)
 
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=side_effect):
+        with patch("backends.windows.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Home Network")
 
         assert len(profiles) == 1
@@ -236,7 +236,7 @@ class TestFindProfiles:
                 return _completed(stdout=SHOW_PROFILE_OPEN)
             return _completed(stdout=SHOW_PROFILE_HOME)
 
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=side_effect):
+        with patch("backends.windows.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Open Cafe")
 
         assert len(profiles) == 1
@@ -253,7 +253,7 @@ class TestFindProfiles:
                 return _completed(stdout=SHOW_PROFILE_ENTERPRISE)
             return _completed(stdout=SHOW_PROFILE_HOME)
 
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=side_effect):
+        with patch("backends.windows.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Office WiFi")
 
         assert len(profiles) == 1
@@ -268,7 +268,7 @@ class TestFindProfiles:
                 return _completed(stdout=SHOW_PROFILES)
             return _completed(returncode=1, stderr="Access is denied.\n")
 
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=side_effect):
+        with patch("backends.windows.subprocess.run", side_effect=side_effect):
             with pytest.raises(PermissionDeniedError):
                 backend.find_profiles("Home Network")
 
@@ -280,12 +280,12 @@ class TestFindProfiles:
                 return _completed(stdout=SHOW_PROFILES)
             return _completed(stdout="Garbage output with no SSID name field.\n")
 
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=side_effect):
+        with patch("backends.windows.subprocess.run", side_effect=side_effect):
             with pytest.raises(MalformedBackendOutputError):
                 backend.find_profiles("Home Network")
 
     def test_tool_missing(self):
         backend = WindowsBackend()
-        with patch("wifireveal.backends.windows.subprocess.run", side_effect=FileNotFoundError):
+        with patch("backends.windows.subprocess.run", side_effect=FileNotFoundError):
             with pytest.raises(BackendUnavailableError):
                 backend.find_profiles("Home Network")

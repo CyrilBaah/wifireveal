@@ -10,7 +10,7 @@ from __future__ import annotations
 import platform
 from typing import Protocol
 
-from wifireveal.models import NetworkProfile, UnsupportedPlatformError
+from models import NetworkProfile, UnsupportedPlatformError
 
 
 class WifiBackend(Protocol):
@@ -33,15 +33,15 @@ def get_backend() -> WifiBackend:
     """Select the WifiBackend implementation for the current host OS."""
     system = platform.system()
     if system == "Darwin":
-        from wifireveal.backends import macos
+        from backends import macos
 
         return macos.MacOSBackend()
     if system == "Windows":
-        from wifireveal.backends import windows
+        from backends import windows
 
         return windows.WindowsBackend()
     if system == "Linux":
-        from wifireveal.backends import linux
+        from backends import linux
 
         return linux.LinuxBackend()
     raise UnsupportedPlatformError(system)

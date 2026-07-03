@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import pytest
 
-from wifireveal.backends.macos import MacOSBackend
-from wifireveal.models import (
+from backends.macos import MacOSBackend
+from models import (
     BackendUnavailableError,
     MalformedBackendOutputError,
     PermissionDeniedError,
@@ -64,13 +64,13 @@ def _completed(returncode=0, stdout="", stderr=""):
 class TestGetCurrentSsid:
     def test_connected(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run") as run:
+        with patch("backends.macos.subprocess.run") as run:
             run.return_value = _completed(stdout="Current Wi-Fi Network: Home Network\n")
             assert backend.get_current_ssid() == "Home Network"
 
     def test_not_connected(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run") as run:
+        with patch("backends.macos.subprocess.run") as run:
             run.return_value = _completed(
                 stdout="You are not associated with an AirPort network.\n"
             )
@@ -78,14 +78,14 @@ class TestGetCurrentSsid:
 
     def test_tool_missing(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=FileNotFoundError):
+        with patch("backends.macos.subprocess.run", side_effect=FileNotFoundError):
             with pytest.raises(BackendUnavailableError):
                 backend.get_current_ssid()
 
     def test_hung_subprocess_raises_permission_denied(self):
         backend = MacOSBackend()
         with patch(
-            "wifireveal.backends.macos.subprocess.run",
+            "backends.macos.subprocess.run",
             side_effect=subprocess.TimeoutExpired(cmd="networksetup", timeout=15),
         ):
             with pytest.raises(PermissionDeniedError):
@@ -95,7 +95,7 @@ class TestGetCurrentSsid:
 class TestListSavedNetworks:
     def test_success_lists_names_only_and_dedupes(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run") as run:
+        with patch("backends.macos.subprocess.run") as run:
             run.return_value = _completed(stdout=DUMP_KEYCHAIN_OUTPUT)
             names = backend.list_saved_networks()
         assert names == ["Home Network", "Office WiFi"]
@@ -103,7 +103,7 @@ class TestListSavedNetworks:
 
     def test_permission_denied(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run") as run:
+        with patch("backends.macos.subprocess.run") as run:
             run.return_value = _completed(
                 returncode=45,
                 stderr="security: SecKeychainSearchCopyNext: User interaction is not allowed.",
@@ -113,7 +113,7 @@ class TestListSavedNetworks:
 
     def test_malformed_output(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run") as run:
+        with patch("backends.macos.subprocess.run") as run:
             run.return_value = _completed(
                 returncode=1, stderr="security: unexpected internal error"
             )
@@ -124,7 +124,7 @@ class TestListSavedNetworks:
 class TestFindProfiles:
     def test_not_found_returns_empty_list(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run") as run:
+        with patch("backends.macos.subprocess.run") as run:
             run.return_value = _completed(stdout=DUMP_KEYCHAIN_OUTPUT)
             profiles = backend.find_profiles("Nonexistent Network")
         assert profiles == []
@@ -139,7 +139,7 @@ class TestFindProfiles:
                 return _completed(stdout="hunter2\n")
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=side_effect):
+        with patch("backends.macos.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Home Network")
 
         assert len(profiles) == 1
@@ -157,7 +157,7 @@ class TestFindProfiles:
                 return _completed(stdout="\n")
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=side_effect):
+        with patch("backends.macos.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Home Network")
 
         assert len(profiles) == 1
@@ -174,7 +174,7 @@ class TestFindProfiles:
                 return _completed(stdout="password-for-duplicate\n")
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=side_effect):
+        with patch("backends.macos.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Duplicate SSID")
 
         assert len(profiles) == 2
@@ -193,7 +193,7 @@ class TestFindProfiles:
                 return _completed(returncode=128, stderr="security: User canceled.")
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=side_effect):
+        with patch("backends.macos.subprocess.run", side_effect=side_effect):
             with pytest.raises(PermissionDeniedError):
                 backend.find_profiles("Home Network")
 
@@ -207,12 +207,12 @@ class TestFindProfiles:
                 return _completed(returncode=1, stderr="security: unexpected internal error")
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=side_effect):
+        with patch("backends.macos.subprocess.run", side_effect=side_effect):
             with pytest.raises(MalformedBackendOutputError):
                 backend.find_profiles("Home Network")
 
     def test_tool_missing(self):
         backend = MacOSBackend()
-        with patch("wifireveal.backends.macos.subprocess.run", side_effect=FileNotFoundError):
+        with patch("backends.macos.subprocess.run", side_effect=FileNotFoundError):
             with pytest.raises(BackendUnavailableError):
                 backend.find_profiles("Home Network")

@@ -3,7 +3,7 @@
 NEEDS MANUAL VERIFICATION ON LINUX BEFORE v1 RELEASE: these tests pin down
 the parsing logic against *documented* `nmcli` terse output and
 NetworkManager connection-file format (see
-src/wifireveal/backends/linux.py docstring), not output captured from a
+src/backends/linux.py docstring), not output captured from a
 real Linux/NetworkManager installation.
 """
 
@@ -15,8 +15,8 @@ from unittest.mock import patch
 
 import pytest
 
-from wifireveal.backends.linux import LinuxBackend
-from wifireveal.models import (
+from backends.linux import LinuxBackend
+from models import (
     BackendUnavailableError,
     MalformedBackendOutputError,
     PermissionDeniedError,
@@ -58,25 +58,25 @@ def _uuid_of(args: list[str]) -> str:
 class TestGetCurrentSsid:
     def test_connected(self):
         backend = LinuxBackend()
-        with patch("wifireveal.backends.linux.subprocess.run") as run:
+        with patch("backends.linux.subprocess.run") as run:
             run.return_value = _completed(stdout=DEV_WIFI_OUTPUT)
             assert backend.get_current_ssid() == "Home Network"
 
     def test_not_connected(self):
         backend = LinuxBackend()
-        with patch("wifireveal.backends.linux.subprocess.run") as run:
+        with patch("backends.linux.subprocess.run") as run:
             run.return_value = _completed(stdout=DEV_WIFI_NONE_ACTIVE)
             assert backend.get_current_ssid() is None
 
     def test_nmcli_missing(self):
         backend = LinuxBackend()
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=FileNotFoundError):
+        with patch("backends.linux.subprocess.run", side_effect=FileNotFoundError):
             with pytest.raises(BackendUnavailableError):
                 backend.get_current_ssid()
 
     def test_permission_denied(self):
         backend = LinuxBackend()
-        with patch("wifireveal.backends.linux.subprocess.run") as run:
+        with patch("backends.linux.subprocess.run") as run:
             run.return_value = _completed(returncode=1, stderr="Error: Insufficient privileges.\n")
             with pytest.raises(PermissionDeniedError):
                 backend.get_current_ssid()
@@ -84,7 +84,7 @@ class TestGetCurrentSsid:
     def test_hung_subprocess_raises_permission_denied(self):
         backend = LinuxBackend()
         with patch(
-            "wifireveal.backends.linux.subprocess.run",
+            "backends.linux.subprocess.run",
             side_effect=subprocess.TimeoutExpired(cmd="nmcli", timeout=15),
         ):
             with pytest.raises(PermissionDeniedError):
@@ -107,14 +107,14 @@ class TestListSavedNetworks:
                 return _completed(stdout=OPEN_DETAIL_WITH_SECRETS)
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             names = backend.list_saved_networks()
 
         assert names == ["Home Network", "Office WiFi", "Open Cafe"]
 
     def test_malformed_output(self):
         backend = LinuxBackend()
-        with patch("wifireveal.backends.linux.subprocess.run") as run:
+        with patch("backends.linux.subprocess.run") as run:
             run.return_value = _completed(returncode=1, stderr="Error: unknown internal failure\n")
             with pytest.raises(MalformedBackendOutputError):
                 backend.list_saved_networks()
@@ -129,7 +129,7 @@ class TestFindProfiles:
                 return _completed(stdout=CONNECTION_SHOW_OUTPUT)
             return _completed(stdout=HOME_DETAIL_WITH_SECRETS)
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Nonexistent Network")
         assert profiles == []
 
@@ -149,7 +149,7 @@ class TestFindProfiles:
                 return _completed(stdout=OPEN_DETAIL_WITH_SECRETS)
             raise AssertionError(f"unexpected call: {args}")
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Home Network")
 
         assert len(profiles) == 1
@@ -168,7 +168,7 @@ class TestFindProfiles:
                 return _completed(stdout=OFFICE_DETAIL_WITH_SECRETS)
             return _completed(stdout=HOME_DETAIL_WITH_SECRETS)
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Office WiFi")
 
         assert len(profiles) == 1
@@ -186,7 +186,7 @@ class TestFindProfiles:
                 return _completed(stdout=OPEN_DETAIL_WITH_SECRETS)
             return _completed(stdout=HOME_DETAIL_WITH_SECRETS)
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             profiles = backend.find_profiles("Open Cafe")
 
         assert len(profiles) == 1
@@ -201,7 +201,7 @@ class TestFindProfiles:
                 return _completed(stdout=CONNECTION_SHOW_OUTPUT)
             return _completed(returncode=1, stderr="Error: Insufficient privileges.\n")
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             with pytest.raises(PermissionDeniedError):
                 backend.find_profiles("Home Network")
 
@@ -213,7 +213,7 @@ class TestFindProfiles:
                 return _completed(stdout=CONNECTION_SHOW_OUTPUT)
             return _completed(returncode=1, stderr="Error: unknown internal failure\n")
 
-        with patch("wifireveal.backends.linux.subprocess.run", side_effect=side_effect):
+        with patch("backends.linux.subprocess.run", side_effect=side_effect):
             with pytest.raises(MalformedBackendOutputError):
                 backend.find_profiles("Home Network")
 
@@ -244,8 +244,8 @@ class TestConnectionFileFallback:
         self._write_connection_file(tmp_path, "Home Network", "Home Network", "wpa-psk", "hunter2")
 
         with (
-            patch("wifireveal.backends.linux.subprocess.run", side_effect=FileNotFoundError),
-            patch("wifireveal.backends.linux._CONNECTIONS_DIR", tmp_path),
+            patch("backends.linux.subprocess.run", side_effect=FileNotFoundError),
+            patch("backends.linux._CONNECTIONS_DIR", tmp_path),
         ):
             profiles = backend.find_profiles("Home Network")
 
@@ -258,8 +258,8 @@ class TestConnectionFileFallback:
         self._write_connection_file(tmp_path, "Home Network", "Home Network", "wpa-psk", "hunter2")
 
         with (
-            patch("wifireveal.backends.linux.subprocess.run", side_effect=FileNotFoundError),
-            patch("wifireveal.backends.linux._CONNECTIONS_DIR", tmp_path),
+            patch("backends.linux.subprocess.run", side_effect=FileNotFoundError),
+            patch("backends.linux._CONNECTIONS_DIR", tmp_path),
             patch.object(Path, "read_text", side_effect=PermissionError),
         ):
             with pytest.raises(PermissionDeniedError):
@@ -268,9 +268,9 @@ class TestConnectionFileFallback:
     def test_connections_dir_missing_raises_backend_unavailable(self):
         backend = LinuxBackend()
         with (
-            patch("wifireveal.backends.linux.subprocess.run", side_effect=FileNotFoundError),
+            patch("backends.linux.subprocess.run", side_effect=FileNotFoundError),
             patch(
-                "wifireveal.backends.linux._CONNECTIONS_DIR", Path("/nonexistent/path/for/tests")
+                "backends.linux._CONNECTIONS_DIR", Path("/nonexistent/path/for/tests")
             ),
         ):
             with pytest.raises(BackendUnavailableError):

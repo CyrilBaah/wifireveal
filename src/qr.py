@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import qrcode
 
-from wifireveal.models import NetworkProfile, SecurityType
+from models import NetworkProfile, SecurityType
 
 _SECURITY_TOKENS: dict[SecurityType, str] = {
     SecurityType.OPEN: "nopass",

@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 import subprocess
 
-from wifireveal.models import (
+from models import (
     BackendUnavailableError,
     MalformedBackendOutputError,
     NetworkProfile,
