@@ -82,6 +82,15 @@ class TestGetCurrentSsid:
             with pytest.raises(BackendUnavailableError):
                 backend.get_current_ssid()
 
+    def test_hung_subprocess_raises_permission_denied(self):
+        backend = MacOSBackend()
+        with patch(
+            "wifireveal.backends.macos.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(cmd="networksetup", timeout=15),
+        ):
+            with pytest.raises(PermissionDeniedError):
+                backend.get_current_ssid()
+
 
 class TestListSavedNetworks:
     def test_success_lists_names_only_and_dedupes(self):

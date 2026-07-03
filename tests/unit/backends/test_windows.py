@@ -154,6 +154,15 @@ class TestGetCurrentSsid:
             with pytest.raises(BackendUnavailableError):
                 backend.get_current_ssid()
 
+    def test_hung_subprocess_raises_permission_denied(self):
+        backend = WindowsBackend()
+        with patch(
+            "wifireveal.backends.windows.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(cmd="netsh", timeout=15),
+        ):
+            with pytest.raises(PermissionDeniedError):
+                backend.get_current_ssid()
+
 
 class TestListSavedNetworks:
     def test_success(self):

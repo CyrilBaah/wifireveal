@@ -43,6 +43,10 @@ def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
         )
     except FileNotFoundError as exc:
         raise BackendUnavailableError(args[0]) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise PermissionDeniedError(
+            "Timed out waiting for Keychain access — a permission prompt may be pending."
+        ) from exc
 
 
 def _is_permission_error(stderr: str, returncode: int) -> bool:

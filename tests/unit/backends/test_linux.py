@@ -81,6 +81,15 @@ class TestGetCurrentSsid:
             with pytest.raises(PermissionDeniedError):
                 backend.get_current_ssid()
 
+    def test_hung_subprocess_raises_permission_denied(self):
+        backend = LinuxBackend()
+        with patch(
+            "wifireveal.backends.linux.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(cmd="nmcli", timeout=15),
+        ):
+            with pytest.raises(PermissionDeniedError):
+                backend.get_current_ssid()
+
 
 class TestListSavedNetworks:
     def test_success_filters_to_wifi_only(self):

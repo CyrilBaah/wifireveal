@@ -50,6 +50,10 @@ def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
         )
     except FileNotFoundError:
         return subprocess.CompletedProcess(args=args, returncode=127, stdout="", stderr="")
+    except subprocess.TimeoutExpired as exc:
+        raise PermissionDeniedError(
+            "Timed out waiting for nmcli — a polkit authorization prompt may be pending."
+        ) from exc
 
 
 def _nmcli_missing(proc: subprocess.CompletedProcess[str]) -> bool:
