@@ -28,6 +28,7 @@ htmlcov/
 .claude/
 .specify
 .specs/
+specs/
 .github/agents/
 .github/prompts/
 
